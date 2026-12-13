@@ -1,5 +1,6 @@
 // Dax Garner
 // 10-3-2012
+// Updated: 12-13-2026
 // SpendingReport Version 4: Multiple Accounts
 
 /***************************************************************************************************/
@@ -98,11 +99,14 @@ function getBalances() {
       bal[k] = allMonths[lastIndex].getRange(3, 8 + i).getValue();
       k++;
     }
-    for(var i = 0; i < def.cat[2].length; i++) { // For investments 
-      for(var j = 0; j < 2; j++) { // balance and mkt value
-        bal[k] = allMonths[lastIndex].getRange(10 + j, 12 + i).getValue();
-        k++;
-      }
+    for(var i = 0; i < def.cat[2].length; i++) { // For investments (one row each)
+      var invRow = INV_ROW + i;
+      var contrib = allMonths[lastIndex].getRange(invRow, INV_CONTRIB_COL).getValue();
+      var withdraw = allMonths[lastIndex].getRange(invRow, INV_WITHDRAW_COL).getValue();
+      bal[k] = contrib - withdraw; // Balance: cumulative contributions less cumulative withdrawals
+      k++;
+      bal[k] = allMonths[lastIndex].getRange(invRow, INV_MKT_COL).getValue(); // Market value
+      k++;
     }
     // Populate Balances
     for(var i = 0; i < (def.cat[3].length + 1 + 2*def.cat[2].length); i++) { // For each balance
