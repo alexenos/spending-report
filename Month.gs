@@ -5,7 +5,16 @@
 /***************************************************************************************************/
 /*                                                                              Global Definitions */
 /***************************************************************************************************/
-
+// Investment table: one row per investment (names in column K from row 10), one column per field.
+var INV_HEAD_ROW = 9;   // Field headings row
+var INV_ROW = 10;       // First investment row
+var INV_NAME_COL = 11;  // Column K: investment names
+var INV_COL = 12;       // Column L: first field column
+var INV_FIELDS = ["Contributions", "Withdrawals", "Market Value", "Gross Return"];
+var INV_CONTRIB_COL = INV_COL;      // Cumulative contributions
+var INV_WITHDRAW_COL = INV_COL + 1; // Cumulative withdrawals
+var INV_MKT_COL = INV_COL + 2;      // Market value
+var INV_RETURN_COL = INV_COL + 3;   // Gross return (formula written by script)
 
 /***************************************************************************************************/
 /*                                                                                 Month Functions */
@@ -158,13 +167,20 @@ function updateCategories_M() { //                          Update Categories: U
     } // end for
     // Update Investment Entries
     i = 2;
-    row = 9; col = 12;    
+    month.getRange(INV_HEAD_ROW, INV_COL, 1, INV_FIELDS.length).setValues([INV_FIELDS]); // Field headings
+    row = INV_ROW; col = INV_NAME_COL;
     for(var j = 0; j < def.cat[i].length; j++) { // For each investment
       name = def.name[i][j];
       abb = def.cat[i][j];
       month.getRange(row, col).setValue(name + " (" + abb + ")");        
+      // Gross Return = (Market Value - Net Contributions) / Net Contributions, blank if not computable
+      var contribA1 = month.getRange(row, INV_CONTRIB_COL).getA1Notation();
+      var withdrawA1 = month.getRange(row, INV_WITHDRAW_COL).getA1Notation();
+      var mktA1 = month.getRange(row, INV_MKT_COL).getA1Notation();
+      var netA1 = "(" + contribA1 + "-" + withdrawA1 + ")";
+      month.getRange(row, INV_RETURN_COL).setFormula("=IFERROR((" + mktA1 + "-" + netA1 + ")/" + netA1 + ", \"\")");
       // Increment
-      col++;
+      row++;
     } // end for
   } else { // Error
     monthErrorMsg();
@@ -224,8 +240,8 @@ function monthlyFormat() { //                                                  F
       month.getRange(1, 1, 1, 5).setFontWeight("bold"); // Transaction Headings
       month.getRange(3, 7, 5, 1).setFontWeight("bold"); // Balances and Totals
       month.getRange(2, 8, 1, def.cat[3].length + 1).setFontWeight("bold"); // Acount Headings
-      month.getRange(9, 12, 1, def.cat[2].length).setFontWeight("bold"); // Investment Headings
-      month.getRange(10, 11, 3, 1).setFontWeight("bold"); // Investment Headings
+      month.getRange(INV_HEAD_ROW, INV_COL, 1, INV_FIELDS.length).setFontWeight("bold"); // Investment Field Headings
+      month.getRange(INV_ROW, INV_NAME_COL, def.cat[2].length, 1).setFontWeight("bold"); // Investment Names
       month.getRange(9, 7, 1, 3).setFontWeight("bold"); // Category Headings
       // Alignment
       month.getRange(2, 1, trn.cat.length).setHorizontalAlignment("right"); // Dates
@@ -250,11 +266,7 @@ function monthlyFormat() { //                                                  F
       month.getRange(2, 8, 6, 1).setBorder(false, true, true, true, false, false); // Accounts
       month.getRange(2, 8, 3, 1).setBorder(false, true, true, true, false, false); // Accounts
       month.getRange(2, 8, 1, 1).setBorder(false, true, true, true, false, false); // Accounts
-      month.getRange(10, 11, 3, 1).setBorder(true, true, true, true, false, false); // Investments  
-      month.getRange(10, 11, 2, 1).setBorder(true, true, true, true, false, false); // Investments 
-      month.getRange(9, 12, 1, def.cat[2].length).setBorder(true, true, true, true, false, false); // Investments 
-      month.getRange(10, 12, 2, def.cat[2].length).setBorder(true, true, true, true, false, false); // Investments 
-      month.getRange(12, 12, 1, def.cat[2].length).setBorder(true, true, true, true, false, false); // Investments 
+      setMonthInvBorders(month, def);
       setMonthCatBorders(month, def);
     } else { // Just clear the borders
       // Clear Borders
@@ -306,7 +318,9 @@ function clearCatData(month, def) { //                           Clear Category 
   // Clear data
   month.getRange(10, 7, numRows, 3).clear(); // Categories
   month.getRange(2, 9, 1, def.cat[3].length).clear(); // Accounts
-  month.getRange(9, 12, 1, def.cat[2].length).clear(); // Investments, just names no numbers!
+  month.getRange(INV_HEAD_ROW, INV_COL, 1, INV_FIELDS.length).clear(); // Investment field headings
+  month.getRange(INV_ROW, INV_NAME_COL, def.cat[2].length, 1).clear(); // Investments, just names no numbers!
+  month.getRange(INV_ROW, INV_RETURN_COL, def.cat[2].length, 1).clear(); // Gross Return formulas (rewritten)
 }
 
 function getTransac(month) { //                                                   Get Transactions //
@@ -429,6 +443,15 @@ function setMonthCatBorders(month, def) { //                 Category Boarders i
   month.getRange(10, 7, getNumCat(def), 3).setBorder(true, true, true, true, true, false); // Cat
   month.getRange(10, 7, def.cat[0].length, 3).setBorder(true, true, true, true, true, false); // Income Spending Division
   //month.getRange(10 + getNumCat(def) - def.cat[2].length, 7, def.cat[2].length, 3).setBorder(true, true, true, true, true, false); // Spending Utility Division - Obsolete
+}
+
+function setMonthInvBorders(month, def) { //               Investment Borders in the Month Sheets //
+  var numInv = def.cat[2].length;
+  var numFields = INV_FIELDS.length;
+  month.getRange(INV_HEAD_ROW, INV_COL, 1, numFields).setBorder(true, true, true, true, false, false); // Field Headings
+  month.getRange(INV_ROW, INV_NAME_COL, numInv, 1).setBorder(true, true, true, true, false, false); // Names
+  month.getRange(INV_ROW, INV_COL, numInv, numFields).setBorder(true, true, true, true, false, false); // Data
+  month.getRange(INV_ROW, INV_COL, numInv, numFields - 1).setBorder(true, true, true, true, false, false); // Inputs vs. Gross Return
 }
 
 function monthErrorMsg() { //                                                         Not a month! //
