@@ -241,7 +241,8 @@ function monthlyFormat() { //                                                  F
       month.getRange(1, 1, 1, 5).setFontWeight("bold"); // Transaction Headings
       month.getRange(3, 7, 5, 1).setFontWeight("bold"); // Balances and Totals
       month.getRange(2, 8, 1, def.cat[3].length + 1).setFontWeight("bold"); // Acount Headings
-      month.getRange(INV_HEAD_ROW, INV_NAME_COL, def.cat[2].length + 1, INV_FIELDS.length + 1).setFontWeight("normal"); // Investment table: plain text
+      month.getRange(INV_ROW, INV_NAME_COL, def.cat[2].length, INV_FIELDS.length + 1).setFontWeight("normal"); // Investment names and values
+      month.getRange(INV_HEAD_ROW, INV_COL, 1, INV_FIELDS.length).setFontWeight("bold"); // Investment Field Headings
       month.getRange(9, 7, 1, 3).setFontWeight("bold"); // Category Headings
       // Alignment
       month.getRange(2, 1, trn.cat.length).setHorizontalAlignment("right"); // Dates
